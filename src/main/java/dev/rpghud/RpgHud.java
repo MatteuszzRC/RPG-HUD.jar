@@ -26,13 +26,13 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 
 public class RpgHud implements ClientModInitializer {
 
-    // Paleta medieval
-    private static final int BACKGROUND = 0xE6110D0A;
-    private static final int INNER = 0xD51C1711;
-    private static final int GOLD = 0xFFD0A052;
-    private static final int DARK_GOLD = 0xFF76502B;
-    private static final int WHITE = 0xFFF0E5CF;
-    private static final int MUTED = 0xFFB5A58A;
+    // Paleta medieval refinada
+    private static final int BACKGROUND = 0xD9100E0B;
+    private static final int PANEL = 0xC91C1812;
+    private static final int BORDER = 0xFF725638;
+    private static final int GOLD = 0xFFD0AA68;
+    private static final int TEXT = 0xFFF0E6D2;
+    private static final int MUTED = 0xFFB5A58C;
 
     private static final double TARGET_RANGE = 24;
     private static boolean enabled = true;
@@ -40,9 +40,12 @@ public class RpgHud implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         KeyMapping toggle = KeyMappingHelper.registerKeyMapping(
-                new KeyMapping("key.rpghud.toggle",
+                new KeyMapping(
+                        "key.rpghud.toggle",
                         InputConstants.KEY_H,
-                        KeyMapping.Category.MISC));
+                        KeyMapping.Category.MISC
+                )
+        );
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (toggle.consumeClick()) {
@@ -66,14 +69,16 @@ public class RpgHud implements ClientModInitializer {
         HudElementRegistry.attachElementBefore(
                 VanillaHudElements.CHAT,
                 Identifier.fromNamespaceAndPath("rpghud", "hud"),
-                RpgHud::draw);
+                RpgHud::draw
+        );
     }
 
     private static void draw(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
 
-        if (!enabled || player == null || mc.level == null || player.isSpectator()) {
+        if (!enabled || player == null || mc.level == null
+                || player.isSpectator()) {
             return;
         }
 
@@ -83,28 +88,33 @@ public class RpgHud implements ClientModInitializer {
         drawEffects(g, mc, player);
     }
 
-    // Painel principal do jogador
+    // PAINEL DO JOGADOR
     private static void drawStatus(
             GuiGraphicsExtractor g, Minecraft mc, LocalPlayer p) {
 
-        panel(g, 2, 2, 142, 47);
+        frame(g, 2, 2, 140, 46);
 
-        g.fill(5, 5, 38, 38, DARK_GOLD);
-        g.fill(6, 6, 37, 37, INNER);
-        portrait(g, p, 7, 7, 36, 36);
+        // Retrato
+        g.fill(4, 4, 36, 36, BORDER);
+        g.fill(5, 5, 35, 35, BACKGROUND);
+        portrait(g, p, 6, 6, 34, 34);
 
+        // Vida
         float hp = p.getHealth() + p.getAbsorptionAmount();
 
-        bar(g, mc, 42, 6, 94,
-                hp, p.getMaxHealth(), 0xFF9F2925);
+        bar(g, mc, 39, 5, 99,
+                hp, p.getMaxHealth(), 0xFF9F3430);
 
-        bar(g, mc, 42, 19, 82,
-                p.getFoodData().getFoodLevel(), 20, 0xFF789443);
+        // Fome
+        bar(g, mc, 39, 17, 82,
+                p.getFoodData().getFoodLevel(),
+                20, 0xFF829B4F);
 
+        // Oxigênio
         if (p.getAirSupply() < p.getMaxAirSupply()) {
-            bar(g, mc, 42, 32, 82,
+            bar(g, mc, 39, 29, 82,
                     Math.max(0, p.getAirSupply()),
-                    p.getMaxAirSupply(), 0xFF397CA6);
+                    p.getMaxAirSupply(), 0xFF478CB5);
         }
 
         // Horário do mundo
@@ -114,18 +124,18 @@ public class RpgHud implements ClientModInitializer {
 
         g.text(mc.font,
                 String.format("%02d:%02d", hour, minute),
-                7, 39, GOLD);
+                7, 37, GOLD);
 
         g.text(mc.font,
                 "NÍVEL " + p.experienceLevel,
-                76, 39, WHITE);
+                83, 37, TEXT);
     }
 
-    // Equipamentos
+    // EQUIPAMENTOS
     private static void drawEquipment(
             GuiGraphicsExtractor g, Minecraft mc, LocalPlayer p) {
 
-        int y = 52;
+        int y = 50;
 
         EquipmentSlot[] slots = {
                 EquipmentSlot.HEAD,
@@ -148,14 +158,14 @@ public class RpgHud implements ClientModInitializer {
             int color = left * 4 < max
                     ? 0xFFFF5555
                     : left * 2 < max
-                            ? 0xFFE0B44F
-                            : WHITE;
+                    ? 0xFFE3B95F
+                    : TEXT;
 
             row(g, mc, stack, left + "/" + max, y, color);
-            y += 19;
+            y += 18;
         }
 
-        // Tochas no inventário
+        // Contagem de tochas
         int torches = 0;
 
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
@@ -176,14 +186,14 @@ public class RpgHud implements ClientModInitializer {
             int x = g.guiWidth() / 2 - 91;
             int by = g.guiHeight() - 52;
 
-            panel(g, x, by, 38, 20);
+            frame(g, x, by, 36, 19);
 
             g.item(new ItemStack(Items.IRON_CHESTPLATE),
-                    x + 2, by + 2);
+                    x + 1, by + 1);
 
             g.text(mc.font,
                     String.valueOf(p.getArmorValue()),
-                    x + 21, by + 6, GOLD);
+                    x + 19, by + 5, GOLD);
         }
     }
 
@@ -191,18 +201,20 @@ public class RpgHud implements ClientModInitializer {
             GuiGraphicsExtractor g,
             Minecraft mc,
             ItemStack stack,
-            String text,
+            String value,
             int y,
             int color) {
 
-        panel(g, 2, y, 76, 18);
+        // Painel compacto com detalhe lateral
+        g.fill(2, y, 69, y + 17, BACKGROUND);
+        g.fill(2, y, 3, y + 17, BORDER);
+        g.fill(3, y, 68, y + 1, BORDER);
 
-        g.item(stack, 4, y + 1);
-
-        g.text(mc.font, text, 25, y + 5, color);
+        g.item(stack, 5, y);
+        g.text(mc.font, value, 25, y + 5, color);
     }
 
-    // Painel de alvo
+    // ALVO
     private static void drawTarget(
             GuiGraphicsExtractor g, Minecraft mc, LocalPlayer p) {
 
@@ -214,28 +226,33 @@ public class RpgHud implements ClientModInitializer {
 
         int x = g.guiWidth() / 2 - 80;
 
-        panel(g, x, 26, 160, 37);
+        frame(g, x, 26, 150, 35);
 
-        g.fill(x + 3, 29, x + 35, 60, DARK_GOLD);
-        g.fill(x + 4, 30, x + 34, 59, INNER);
+        // Retrato do alvo
+        g.fill(x + 3, 29, x + 35, 59, BORDER);
+        g.fill(x + 4, 30, x + 34, 58, BACKGROUND);
 
-        portrait(g, target, x + 5, 31, x + 33, 59);
+        portrait(g, target, x + 5, 31, x + 33, 57);
 
+        // Nome
         g.text(mc.font,
                 target.getDisplayName(),
-                x + 40, 31, WHITE);
+                x + 40, 31, TEXT);
 
-        bar(g, mc, x + 40, 45, 113,
+        // Vida
+        bar(g, mc, x + 40, 44, 105,
                 target.getHealth(),
                 target.getMaxHealth(),
-                0xFF9F2925);
+                0xFF9F3430);
     }
 
     private static LivingEntity findTarget(
             Minecraft mc, LocalPlayer p) {
 
         Vec3 eye = p.getEyePosition();
-        Vec3 end = eye.add(p.getViewVector(1).scale(TARGET_RANGE));
+        Vec3 end = eye.add(
+                p.getViewVector(1).scale(TARGET_RANGE)
+        );
 
         LivingEntity best = null;
         double bestDistance = Double.MAX_VALUE;
@@ -245,7 +262,9 @@ public class RpgHud implements ClientModInitializer {
                 p.getBoundingBox().inflate(TARGET_RANGE),
                 e -> e != p && e.isAlive() && !e.isInvisible())) {
 
-            var hit = e.getBoundingBox().inflate(0.2).clip(eye, end);
+            var hit = e.getBoundingBox()
+                    .inflate(0.2)
+                    .clip(eye, end);
 
             if (hit.isEmpty() || !p.hasLineOfSight(e)) {
                 continue;
@@ -262,7 +281,7 @@ public class RpgHud implements ClientModInitializer {
         return best;
     }
 
-    // Efeitos ativos
+    // EFEITOS
     private static void drawEffects(
             GuiGraphicsExtractor g, Minecraft mc, LocalPlayer p) {
 
@@ -270,12 +289,16 @@ public class RpgHud implements ClientModInitializer {
 
         for (MobEffectInstance effect : p.getActiveEffects()) {
 
-            panel(g, x, 2, 28, 34);
+            // Painel discreto
+            g.fill(x, 2, x + 28, 34, BACKGROUND);
+            g.fill(x, 2, x + 28, 3, BORDER);
+            g.fill(x, 2, x + 1, 34, GOLD);
 
             g.blitSprite(
                     GuiPipeline.TEXTURED,
                     Hud.getMobEffectSprite(effect.getEffect()),
-                    x + 5, 4, 18, 18);
+                    x + 5, 4, 18, 18
+            );
 
             int seconds = effect.getDuration() / 20;
 
@@ -284,28 +307,34 @@ public class RpgHud implements ClientModInitializer {
                     : String.format("%d:%02d",
                             seconds / 60, seconds % 60);
 
-            g.centeredText(mc.font, time,
-                    x + 14, 24, WHITE);
+            g.centeredText(mc.font,
+                    time, x + 14, 24, TEXT);
 
             x -= 30;
         }
     }
 
-    // Moldura medieval reutilizável
-    private static void panel(
+    // MOLDURA FINA REUTILIZÁVEL
+    private static void frame(
             GuiGraphicsExtractor g,
             int x, int y, int width, int height) {
 
-        g.fill(x, y, x + width, y + height, DARK_GOLD);
+        g.fill(x, y, x + width, y + height, BORDER);
 
         g.fill(x + 1, y + 1,
                 x + width - 1, y + height - 1, BACKGROUND);
 
         g.fill(x + 2, y + 2,
-                x + width - 2, y + height - 2, INNER);
+                x + width - 2, y + height - 2, PANEL);
 
-        g.fill(x + 3, y + 2,
-                x + width - 3, y + 3, GOLD);
+        // Detalhe dourado superior
+        g.fill(x + 4, y + 1,
+                x + width - 4, y + 2, GOLD);
+
+        // Cantos discretos
+        g.fill(x + 2, y + 2, x + 4, y + 3, GOLD);
+        g.fill(x + width - 4, y + 2,
+                x + width - 2, y + 3, GOLD);
     }
 
     private static void portrait(
@@ -315,17 +344,20 @@ public class RpgHud implements ClientModInitializer {
 
         float biggest = Math.max(
                 e.getBbHeight(),
-                e.getBbWidth() * 1.4f);
+                e.getBbWidth() * 1.4f
+        );
 
         int size = Math.max(
                 1,
-                Math.round((y1 - y0) * 0.8f / biggest));
+                Math.round((y1 - y0) * 0.8f / biggest)
+        );
 
         EntityPortraitWidget.extractEntityInInventoryFollowsMouse(
-                g, x0, y0, x1, y1, size, 0.0625f, e);
+                g, x0, y0, x1, y1, size, 0.0625f, e
+        );
     }
 
-    // Barras com moldura
+    // BARRAS DE STATUS
     private static void bar(
             GuiGraphicsExtractor g,
             Minecraft mc,
@@ -343,20 +375,22 @@ public class RpgHud implements ClientModInitializer {
 
         int filled = Math.round((width - 2) * percentage);
 
-        g.fill(x, y, x + width, y + height, DARK_GOLD);
-
+        // Fundo
+        g.fill(x, y, x + width, y + height, BORDER);
         g.fill(x + 1, y + 1,
                 x + width - 1, y + height - 1, BACKGROUND);
 
+        // Preenchimento
         if (filled > 0) {
             g.fill(x + 1, y + 1,
                     x + 1 + filled, y + height - 1, color);
         }
 
+        // Valor centralizado
         String text = (int) Math.ceil(value)
                 + "/" + (int) Math.ceil(max);
 
-        g.centeredText(mc.font, text,
-                x + width / 2, y + 1, WHITE);
+        g.centeredText(mc.font,
+                text, x + width / 2, y + 1, TEXT);
     }
 }
