@@ -1,0 +1,22 @@
+name: Gerar JAR
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar arquivos
+        uses: actions/checkout@v4
+
+      - name: Gerar JAR
+        run: |
+          zip -r mod.jar . -x ".git/*" ".github/*" "mod.jar"
+
+      - name: Disponibilizar JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: mod-jar
+          path: mod.jar
