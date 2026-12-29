@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "rpghud",
+  "version": "${version}",
+  "name": "RPG HUD",
+  "description": "HUD estilo RPG",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.rpghud.RpgHud"] },
+  "depends": { "fabricloader": ">=0.20.1", "minecraft": "~26.4", "java": ">=25", "fabric-api": "*" }
+}
