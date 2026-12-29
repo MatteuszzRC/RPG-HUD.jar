@@ -18,11 +18,8 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - name: Dar permissão ao Gradle
-        run: chmod +x gradlew
-
-      - name: Compilar mod
-        run: ./gradlew build
+      - name: Compilar com Gradle
+        run: chmod +x gradlew && ./gradlew build
 
       - name: Disponibilizar JAR
         uses: actions/upload-artifact@v4
